@@ -7,26 +7,55 @@
     <title>MediaTrack AI</title>
     <link rel="manifest" href="./manifest.json" />
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              background: 'var(--bg-color)',
+              surface: 'var(--surface-color)',
+              'surface-hover': 'var(--surface-hover-color)',
+              border: 'var(--border-color)',
+              text: 'var(--text-color)',
+              'text-muted': 'var(--text-muted-color)',
+              primary: 'var(--primary-color)',
+              'primary-hover': 'var(--primary-hover-color)',
+            }
+          }
+        }
+      }
+    </script>
     <style>
+      :root {
+        --bg-color: #0f172a;       /* Slate 900 */
+        --surface-color: #1e293b;  /* Slate 800 */
+        --surface-hover-color: #334155; /* Slate 700 */
+        --border-color: #334155;   /* Slate 700 */
+        --text-color: #f1f5f9;     /* Slate 100 */
+        --text-muted-color: #94a3b8; /* Slate 400 */
+        --primary-color: #2563eb;  /* Blue 600 */
+        --primary-hover-color: #1d4ed8; /* Blue 700 */
+      }
       @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
       body {
         font-family: 'Inter', sans-serif;
-        background-color: #0f172a; /* Slate 900 */
-        color: #e2e8f0; /* Slate 200 */
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        transition: background-color 0.3s, color 0.3s;
       }
       /* Custom scrollbar for webkit */
       ::-webkit-scrollbar {
         width: 8px;
       }
       ::-webkit-scrollbar-track {
-        background: #1e293b; 
+        background: var(--surface-color); 
       }
       ::-webkit-scrollbar-thumb {
-        background: #475569; 
+        background: var(--border-color); 
         border-radius: 4px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #64748b; 
+        background: var(--text-muted-color); 
       }
     </style>
   <script type="importmap">
@@ -48,12 +77,16 @@
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js')
+          // Use a relative path without ./ prefix to avoid some path resolution issues in sandboxes
+          const swPath = 'sw.js'; 
+          navigator.serviceWorker.register(swPath)
             .then(registration => {
               console.log('SW registered: ', registration);
             })
             .catch(registrationError => {
-              console.log('SW registration failed: ', registrationError);
+              // In preview environments, SW registration often fails due to origin mismatch.
+              // This is expected and shouldn't break the app functionality.
+              console.warn('SW registration failed (expected in preview/sandbox):', registrationError.message);
             });
         });
       }

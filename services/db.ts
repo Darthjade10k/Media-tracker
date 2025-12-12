@@ -1,9 +1,10 @@
 
-import { MediaItem } from '../types';
+import { MediaItem, UserProfile } from '../types';
 
 const DB_NAME = 'MediaTrackerDB';
-const DB_VERSION = 1;
-const STORE_NAME = 'mediaItems';
+const DB_VERSION = 2; // Incremented for new object store
+const MEDIA_STORE = 'mediaItems';
+const USERS_STORE = 'users';
 
 const openDB = (): Promise<IDBDatabase> => {
   return new Promise((resolve, reject) => {
@@ -11,8 +12,20 @@ const openDB = (): Promise<IDBDatabase> => {
 
     request.onupgradeneeded = (event) => {
       const db = (event.target as IDBOpenDBRequest).result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      
+      if (!db.objectStoreNames.contains(MEDIA_STORE)) {
+        const store = db.createObjectStore(MEDIA_STORE, { keyPath: 'id' });
+        store.createIndex('userId', 'userId', { unique: false });
+      } else {
+        // Migration for version 2: add userId index if it doesn't exist
+        const store = (event.target as IDBOpenDBRequest).transaction?.objectStore(MEDIA_STORE);
+        if (store && !store.indexNames.contains('userId')) {
+            store.createIndex('userId', 'userId', { unique: false });
+        }
+      }
+
+      if (!db.objectStoreNames.contains(USERS_STORE)) {
+        db.createObjectStore(USERS_STORE, { keyPath: 'id' });
       }
     };
 
@@ -27,23 +40,25 @@ const openDB = (): Promise<IDBDatabase> => {
 };
 
 export const dbService = {
-  async getAll(): Promise<MediaItem[]> {
+  // --- Media Items ---
+  async getAllItems(userId: string): Promise<MediaItem[]> {
     const db = await openDB();
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, 'readonly');
-      const store = transaction.objectStore(STORE_NAME);
-      const request = store.getAll();
+      const transaction = db.transaction(MEDIA_STORE, 'readonly');
+      const store = transaction.objectStore(MEDIA_STORE);
+      const index = store.index('userId');
+      const request = index.getAll(userId);
 
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
   },
 
-  async add(item: MediaItem): Promise<void> {
+  async addItem(item: MediaItem): Promise<void> {
     const db = await openDB();
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, 'readwrite');
-      const store = transaction.objectStore(STORE_NAME);
+      const transaction = db.transaction(MEDIA_STORE, 'readwrite');
+      const store = transaction.objectStore(MEDIA_STORE);
       const request = store.put(item);
 
       request.onsuccess = () => resolve();
@@ -51,17 +66,54 @@ export const dbService = {
     });
   },
 
-  async update(item: MediaItem): Promise<void> {
-    return this.add(item); // IndexedDB put handles both add and update
+  async updateItem(item: MediaItem): Promise<void> {
+    return this.addItem(item);
   },
 
-  async delete(id: string): Promise<void> {
+  async deleteItem(id: string): Promise<void> {
     const db = await openDB();
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, 'readwrite');
-      const store = transaction.objectStore(STORE_NAME);
+      const transaction = db.transaction(MEDIA_STORE, 'readwrite');
+      const store = transaction.objectStore(MEDIA_STORE);
       const request = store.delete(id);
 
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  // --- Users ---
+  async getAllUsers(): Promise<UserProfile[]> {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(USERS_STORE, 'readonly');
+      const store = transaction.objectStore(USERS_STORE);
+      const request = store.getAll();
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async saveUser(user: UserProfile): Promise<void> {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(USERS_STORE, 'readwrite');
+      const store = transaction.objectStore(USERS_STORE);
+      const request = store.put(user);
+
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async deleteUser(id: string): Promise<void> {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(USERS_STORE, 'readwrite');
+      const store = transaction.objectStore(USERS_STORE);
+      const request = store.delete(id);
+      
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error);
     });

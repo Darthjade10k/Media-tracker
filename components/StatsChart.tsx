@@ -1,53 +1,83 @@
 import React from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, LabelList } from 'recharts';
 import { MediaItem, MediaStatus } from '../types';
 
 interface StatsChartProps {
   items: MediaItem[];
 }
 
-const COLORS = ['#3b82f6', '#f59e0b', '#10b981']; // Blue, Amber, Green
+const COLORS = {
+  [MediaStatus.WATCH_LATER]: '#94a3b8', // Slate 400
+  [MediaStatus.WATCHING]: '#3b82f6',    // Blue 500
+  [MediaStatus.ON_HOLD]: '#f59e0b',     // Amber 500
+  [MediaStatus.COMPLETED]: '#10b981',   // Emerald 500
+};
 
 export const StatsChart: React.FC<StatsChartProps> = ({ items }) => {
-  const data = [
-    { name: 'Backlog', value: items.filter(i => i.status === MediaStatus.BACKLOG).length },
-    { name: 'In Progress', value: items.filter(i => i.status === MediaStatus.IN_PROGRESS).length },
-    { name: 'Completed', value: items.filter(i => i.status === MediaStatus.COMPLETED).length },
-  ].filter(d => d.value > 0);
+  const rawData = [
+    { name: MediaStatus.WATCH_LATER, value: items.filter(i => i.status === MediaStatus.WATCH_LATER).length, fill: COLORS[MediaStatus.WATCH_LATER] },
+    { name: MediaStatus.WATCHING, value: items.filter(i => i.status === MediaStatus.WATCHING).length, fill: COLORS[MediaStatus.WATCHING] },
+    { name: MediaStatus.ON_HOLD, value: items.filter(i => i.status === MediaStatus.ON_HOLD).length, fill: COLORS[MediaStatus.ON_HOLD] },
+    { name: MediaStatus.COMPLETED, value: items.filter(i => i.status === MediaStatus.COMPLETED).length, fill: COLORS[MediaStatus.COMPLETED] },
+  ];
+
+  const data = rawData.filter(d => d.value > 0);
 
   if (data.length === 0) {
     return (
-      <div className="h-48 flex items-center justify-center text-slate-500 bg-slate-800/50 rounded-lg border border-slate-700">
-        <p>No data to visualize yet</p>
+      <div className="h-48 flex items-center justify-center text-text-muted bg-surface/50 rounded-xl border border-border">
+        No data available
       </div>
     );
   }
 
   return (
-    <div className="h-64 w-full bg-slate-800/50 rounded-xl border border-slate-700 p-4 shadow-lg mb-6">
-      <h3 className="text-slate-300 text-sm font-semibold mb-2 uppercase tracking-wider">Consumption Status</h3>
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            cx="50%"
-            cy="50%"
-            innerRadius={60}
-            outerRadius={80}
-            paddingAngle={5}
-            dataKey="value"
+    <div className="h-80 w-full bg-surface border border-border rounded-xl p-4 shadow-lg flex flex-col">
+      <h3 className="text-sm font-bold text-text mb-4 uppercase tracking-wider">Library Stats</h3>
+      <div className="flex-1 w-full min-h-0 min-w-0 relative">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart 
+            data={data} 
+            margin={{ top: 20, right: 10, left: -20, bottom: 0 }}
+            barSize={48}
           >
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-            ))}
-          </Pie>
-          <Tooltip 
-            contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', borderRadius: '8px', color: '#f1f5f9' }}
-            itemStyle={{ color: '#f1f5f9' }}
-          />
-          <Legend wrapperStyle={{ paddingTop: '10px' }} />
-        </PieChart>
-      </ResponsiveContainer>
+            <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+            <XAxis 
+              dataKey="name" 
+              stroke="#94a3b8" 
+              tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 500}} 
+              tickLine={false}
+              axisLine={{stroke: '#334155'}}
+              interval={0}
+            />
+            <YAxis 
+              stroke="#94a3b8" 
+              tick={{fill: '#94a3b8', fontSize: 11}} 
+              tickLine={false}
+              axisLine={false}
+              allowDecimals={false}
+            />
+            <Tooltip 
+              cursor={{fill: '#334155', opacity: 0.2}}
+              contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f1f5f9', borderRadius: '8px' }}
+              itemStyle={{ color: '#f1f5f9' }}
+            />
+            <Bar dataKey="value" radius={[6, 6, 0, 0]} animationDuration={1000}>
+              {data.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={entry.fill} />
+              ))}
+              <LabelList 
+                dataKey="value" 
+                position="top" 
+                fill="#f1f5f9" 
+                fontSize={14} 
+                fontWeight="bold" 
+                offset={10}
+              />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };

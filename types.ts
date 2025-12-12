@@ -1,6 +1,5 @@
 
 export enum MediaType {
-  ALL = 'All',
   MOVIE = 'Movie',
   TV = 'TV Show',
   GAME = 'Game',
@@ -9,12 +8,14 @@ export enum MediaType {
   ANIME_MOVIE = 'Anime (Movie)',
   MANGA = 'Manga',
   LIGHT_NOVEL = 'Light Novel',
-  MANHWA = 'Manhwa'
+  MANHWA = 'Manhwa',
+  OTHER = 'Other'
 }
 
 export enum MediaStatus {
-  BACKLOG = 'Backlog',
-  IN_PROGRESS = 'In Progress',
+  WATCH_LATER = 'Watch Later',
+  WATCHING = 'Watching',
+  ON_HOLD = 'On Hold',
   COMPLETED = 'Completed'
 }
 
@@ -30,8 +31,10 @@ export interface CustomField {
 
 export interface MediaItem {
   id: string;
+  userId: string; // ID of the user who owns this item
   title: string;
   type: MediaType;
+  customTypeName?: string; // Used when type is OTHER
   status: MediaStatus;
   currentProgress: number;
   totalProgress: number;
@@ -39,6 +42,8 @@ export interface MediaItem {
   rating: number; // 0 to 10
   imageUrl?: string;
   summary?: string;
+  review?: string; // User's written review
+  genres?: string[]; // List of genres/tags
   lastUpdated: number;
   customFields?: CustomField[];
 }
@@ -53,7 +58,34 @@ export interface MediaSearchResult {
   year?: string;
 }
 
+export interface WebSource {
+  title: string;
+  uri: string;
+}
+
 export interface StatsData {
   name: string;
   value: number;
+}
+
+export interface AppTheme {
+  id: string;
+  name: string;
+  colors: {
+    bg: string;
+    surface: string;
+    surfaceHover: string;
+    border: string;
+    text: string;
+    textMuted: string;
+    primary: string;
+    primaryHover: string;
+  }
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  themeId: string;
+  customTheme?: AppTheme;
 }
