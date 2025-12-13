@@ -63,8 +63,9 @@ export const searchMedia = async (query: string): Promise<{ results: MediaSearch
       
       // Extract Grounding Metadata (Sources)
       const sources: WebSource[] = [];
-      if (response.candidates?.[0]?.groundingMetadata?.groundingChunks) {
-        response.candidates[0].groundingMetadata.groundingChunks.forEach((chunk: any) => {
+      const candidate = response.candidates?.[0];
+      if (candidate?.groundingMetadata?.groundingChunks) {
+        candidate.groundingMetadata.groundingChunks.forEach((chunk: any) => {
           if (chunk.web?.uri && chunk.web?.title) {
             sources.push({
               title: chunk.web.title,
