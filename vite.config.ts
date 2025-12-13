@@ -8,10 +8,18 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    base: './', // Ensure relative paths for assets to match index.html
     define: {
-      // This allows the code to access process.env.API_KEY in the browser
-      // We check env.API_KEY (from .env) and fallback to process.env.API_KEY (system vars/Netlify)
-      'process.env.API_KEY': JSON.stringify(env.API_KEY || process.env.API_KEY),
+      // This allows the code to access process.env.API_KEY in the browser.
+      // 1. env.API_KEY: Comes from .env file (local dev)
+      // 2. process.env.API_KEY: Comes from system variables (Netlify CI/CD)
+      // 3. Fallback to empty string to prevent "process is not defined" reference errors if missing.
+      'process.env.API_KEY': JSON.stringify(env.API_KEY || process.env.API_KEY || ''),
     },
+    build: {
+      outDir: 'dist',
+      assetsDir: 'assets',
+      sourcemap: false
+    }
   };
 });
