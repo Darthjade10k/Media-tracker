@@ -3,10 +3,11 @@
   "short_name": "MediaTrack",
   "description": "Track your movies, TV shows, games, and books progress.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "orientation": "portrait",
+  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "https://cdn-icons-png.flaticon.com/512/2989/2989835.png",

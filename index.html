@@ -12,6 +12,8 @@
 
     <title>MediaTrack AI</title>
     <link rel="manifest" href="./manifest.json" />
+    
+    <!-- Tailwind CDN (Cached by SW) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -96,16 +98,13 @@
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          // Use a relative path without ./ prefix to avoid some path resolution issues in sandboxes
-          const swPath = 'sw.js'; 
-          navigator.serviceWorker.register(swPath)
+          // Register the service worker from the root (served from public/sw.js)
+          navigator.serviceWorker.register('./sw.js')
             .then(registration => {
-              console.log('SW registered: ', registration);
+              console.log('SW registered successfully:', registration.scope);
             })
-            .catch(registrationError => {
-              // In preview environments, SW registration often fails due to origin mismatch.
-              // This is expected and shouldn't break the app functionality.
-              console.warn('SW registration failed (expected in preview/sandbox):', registrationError.message);
+            .catch(error => {
+              console.log('SW registration failed:', error);
             });
         });
       }

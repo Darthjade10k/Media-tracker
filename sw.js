@@ -1,9 +1,14 @@
+const CACHE_NAME = 'mediatrack-v2';
 
-const CACHE_NAME = 'mediatrack-v1';
-const ASSETS_TO_CACHE = [
+// Critical assets to cache immediately on install
+// We include the CDNs here so the UI doesn't break offline
+const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  'https://cdn.tailwindcss.com',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap',
+  'https://cdn-icons-png.flaticon.com/512/2989/2989835.png'
 ];
 
 // Install event - Pre-cache critical assets
@@ -11,39 +16,54 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
+      console.log('SW: Pre-caching assets');
+      return cache.addAll(PRECACHE_ASSETS).catch(err => {
+        console.error('SW: Pre-cache failed', err);
+      });
     })
   );
 });
 
-// Activate event - claim clients to control them immediately
+// Activate event - Clean up old caches and claim clients
 self.addEventListener('activate', (event) => {
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((cache) => {
+          if (cache !== CACHE_NAME) {
+            console.log('SW: Clearing old cache', cache);
+            return caches.delete(cache);
+          }
+        })
+      );
+    }).then(() => clients.claim())
+  );
 });
 
-// Fetch event - Network First, then Cache (for offline support)
+// Fetch event - Stale-While-Revalidate strategy
 self.addEventListener('fetch', (event) => {
   // We only cache GET requests
   if (event.request.method !== 'GET') return;
 
-  // Don't cache API calls to Google Generative AI (they need internet anyway)
+  // Don't cache API calls to Google Generative AI
   if (event.request.url.includes('generativelanguage.googleapis.com')) return;
 
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // If response is valid, clone it and store in cache
-        if (response && response.status === 200) {
-          const responseToCache = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.match(event.request).then((cachedResponse) => {
+        const fetchPromise = fetch(event.request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              cache.put(event.request, networkResponse.clone());
+            }
+            return networkResponse;
+          })
+          .catch(() => {
+            // Network failed, nothing to do
           });
-        }
-        return response;
-      })
-      .catch(() => {
-        // If network fails (offline), try to return from cache
-        return caches.match(event.request);
-      })
+
+        return cachedResponse || fetchPromise;
+      });
+    })
   );
 });
