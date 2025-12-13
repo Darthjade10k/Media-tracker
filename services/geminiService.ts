@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 import { MediaType, MediaSearchResult, WebSource } from "../types";
 
 // Declare process for TypeScript to avoid build errors
@@ -48,7 +48,7 @@ export const searchMedia = async (query: string): Promise<{ results: MediaSearch
         CRITICAL: ESCAPE DOUBLE QUOTES in strings.
       `;
 
-      const response = await ai.models.generateContent({
+      const response: GenerateContentResponse = await ai.models.generateContent({
         model: model,
         contents: prompt,
         config: {
@@ -64,8 +64,10 @@ export const searchMedia = async (query: string): Promise<{ results: MediaSearch
       // Extract Grounding Metadata (Sources)
       const sources: WebSource[] = [];
       const candidate = response.candidates?.[0];
-      if (candidate?.groundingMetadata?.groundingChunks) {
-        candidate.groundingMetadata.groundingChunks.forEach((chunk: any) => {
+      const chunks = candidate?.groundingMetadata?.groundingChunks;
+      
+      if (chunks) {
+        chunks.forEach((chunk: any) => {
           if (chunk.web?.uri && chunk.web?.title) {
             sources.push({
               title: chunk.web.title,
