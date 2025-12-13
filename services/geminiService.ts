@@ -1,6 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
 import { MediaType, MediaSearchResult, WebSource } from "../types";
 
+// Declare process for TypeScript to avoid build errors
+declare const process: any;
+
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 // 30 Seconds Timeout limit
