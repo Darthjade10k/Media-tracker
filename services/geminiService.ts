@@ -1,7 +1,10 @@
 import { GoogleGenAI } from "@google/genai";
 import { MediaType, MediaSearchResult, WebSource } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+// Use process.env.API_KEY as per guidelines.
+const API_KEY = process.env.API_KEY || '';
+
+const ai = new GoogleGenAI({ apiKey: API_KEY });
 
 // 30 Seconds Timeout limit
 const SEARCH_TIMEOUT_MS = 30000;
@@ -16,6 +19,10 @@ export const searchMedia = async (query: string): Promise<{ results: MediaSearch
 
   const apiCallPromise = (async () => {
     try {
+      if (!API_KEY) {
+        throw new Error("API Key is missing. Please add API_KEY to your environment variables.");
+      }
+
       const model = 'gemini-2.5-flash';
       
       // Optimized prompt for speed: Asking for the FIRST result specifically
