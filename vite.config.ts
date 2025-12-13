@@ -10,7 +10,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     define: {
       // This allows the code to access process.env.API_KEY in the browser
-      'process.env.API_KEY': JSON.stringify(env.API_KEY),
+      // We check env.API_KEY (from .env) and fallback to process.env.API_KEY (system vars/Netlify)
+      'process.env.API_KEY': JSON.stringify(env.API_KEY || process.env.API_KEY),
     },
   };
 });
