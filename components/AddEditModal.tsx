@@ -9,7 +9,7 @@ import { GenreSelectionModal } from './GenreSelectionModal';
 interface AddEditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (item: Omit<MediaItem, 'id' | 'lastUpdated'>) => Promise<void>;
+  onSave: (item: Omit<MediaItem, 'id' | 'lastUpdated' | 'userId'>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   initialData?: MediaItem;
 }
@@ -285,7 +285,7 @@ export const AddEditModal: React.FC<AddEditModalProps> = ({
                        value={formData.customTypeName || ''}
                        onChange={(e) => setFormData({...formData, customTypeName: e.target.value})}
                        placeholder="Specify Type (e.g. Podcast)"
-                       className="w-full bg-background border border-border rounded-xl px-4 py-2 text-sm text-text focus:ring-2 focus:ring-primary outline-none mt-2"
+                       className="w-full bg-background border border-border rounded-xl px-4 py-2 text-text-sm focus:ring-2 focus:ring-primary outline-none mt-2"
                      />
                   )}
                </div>

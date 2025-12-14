@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LayoutGrid, Search, WifiOff, Loader2, ArrowUp, ArrowDown, ArrowUpDown, List, Grid3x3, Grid2x2, Maximize2, Plus, BarChart3 } from 'lucide-react';
+import { App as CapacitorApp } from '@capacitor/app';
 import { MediaItem, MediaType, MediaStatus, SortField, SortDirection, ViewMode, UserProfile, AppTheme } from './types';
 import { MediaCard } from './components/MediaCard';
 import { AddEditModal } from './components/AddEditModal';
@@ -51,16 +52,22 @@ const App: React.FC = () => {
   const [imageModalItem, setImageModalItem] = useState<MediaItem | null>(null); // State for quick image update
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
 
+  // Keep ref of modal states for Back Button Listener
+  const modalStateRef = useRef({ isAddModalOpen, isSettingsOpen, isReviewModalOpen, imageModalItem });
+
+  useEffect(() => {
+    modalStateRef.current = { isAddModalOpen, isSettingsOpen, isReviewModalOpen, imageModalItem };
+  }, [isAddModalOpen, isSettingsOpen, isReviewModalOpen, imageModalItem]);
+
   // --- INITIALIZATION ---
 
-  // 1. Initialize Users and Theme
+  // 1. Initialize Users, Theme, and Back Button
   useEffect(() => {
     const initApp = async () => {
       try {
+        // DB Init
         const storedUsers = await dbService.getAllUsers();
-        
         if (storedUsers.length === 0) {
-          // First time launch: Create default user
           const defaultUser: UserProfile = {
             id: crypto.randomUUID(),
             name: 'My Library',
@@ -78,6 +85,26 @@ const App: React.FC = () => {
       }
     };
     initApp();
+
+    // Hardware Back Button Listener
+    const backButtonListener = CapacitorApp.addListener('backButton', () => {
+        const state = modalStateRef.current;
+        if (state.imageModalItem) {
+            setImageModalItem(null);
+        } else if (state.isReviewModalOpen) {
+            setIsReviewModalOpen(false);
+        } else if (state.isAddModalOpen) {
+            setIsAddModalOpen(false);
+        } else if (state.isSettingsOpen) {
+            setIsSettingsOpen(false);
+        } else {
+            CapacitorApp.exitApp();
+        }
+    });
+
+    return () => {
+        backButtonListener.then(handler => handler.remove());
+    };
   }, []);
 
   // 2. Load Data when Current User Changes
@@ -209,7 +236,7 @@ const App: React.FC = () => {
     await dbService.saveUser(updatedUser);
   };
 
-  const handleAddItem = async (newItemData: Omit<MediaItem, 'id' | 'lastUpdated'>) => {
+  const handleAddItem = async (newItemData: Omit<MediaItem, 'id' | 'lastUpdated' | 'userId'>) => {
     if (!currentUser) return;
     const item: MediaItem = {
       ...newItemData,
@@ -254,7 +281,7 @@ const App: React.FC = () => {
     setIsAddModalOpen(true);
   };
 
-  const handleSaveItem = async (itemData: Omit<MediaItem, 'id' | 'lastUpdated'>) => {
+  const handleSaveItem = async (itemData: Omit<MediaItem, 'id' | 'lastUpdated' | 'userId'>) => {
     if (editingItem) {
       const updatedItem = {
         ...editingItem,
@@ -359,12 +386,22 @@ const App: React.FC = () => {
 
     // Sort
     return result.sort((a, b) => {
-      let valA: any = a[sortField];
-      let valB: any = b[sortField];
+      let valA: any;
+      let valB: any;
+
+      if (sortField === 'progress') {
+          // Progress is a calculation, not a direct field
+          valA = (a.currentProgress / (a.totalProgress || 1));
+          valB = (b.currentProgress / (b.totalProgress || 1));
+      } else {
+          // Explicit cast to keyof MediaItem, logic guarantees field exists except for 'progress' which is handled above
+          valA = a[sortField as keyof MediaItem];
+          valB = b[sortField as keyof MediaItem];
+      }
 
       // Handle undefined/nulls safely
-      if (valA === undefined) valA = '';
-      if (valB === undefined) valB = '';
+      if (valA === undefined || valA === null) valA = '';
+      if (valB === undefined || valB === null) valB = '';
 
       if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
       if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
@@ -385,7 +422,7 @@ const App: React.FC = () => {
     <div className="min-h-screen bg-background text-text font-sans transition-colors duration-300 pb-20 md:pb-0">
       
       {/* HEADER */}
-      <header className="sticky top-0 z-30 bg-surface/80 backdrop-blur-md border-b border-border shadow-sm">
+      <header className="sticky top-0 z-30 bg-surface/80 backdrop-blur-md border-b border-border shadow-sm pt-[env(safe-area-inset-top)]">
          <div className="max-w-7xl mx-auto px-4 py-3">
             <div className="flex justify-between items-center mb-3">
                <div className="flex items-center gap-2">
@@ -572,7 +609,8 @@ const App: React.FC = () => {
       {/* Floating Add Button (Mobile & Desktop) */}
       <button 
         onClick={() => { setEditingItem(undefined); setIsAddModalOpen(true); }}
-        className="fixed bottom-6 right-6 z-40 bg-primary hover:bg-primary-hover text-white p-4 rounded-full shadow-lg shadow-primary/30 transition-transform hover:scale-110 active:scale-95"
+        className="fixed right-6 z-40 bg-primary hover:bg-primary-hover text-white p-4 rounded-full shadow-lg shadow-primary/30 transition-transform hover:scale-110 active:scale-95"
+        style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
       >
         <Plus size={24} />
       </button>
